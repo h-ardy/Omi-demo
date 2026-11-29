@@ -12,15 +12,17 @@ Use the "Omi today" switch at the top to compare with how it works now.
 
 ## How to use it
 
-1. Tap Finish to end the sample call.
-2. Tap the notification on the lock screen.
+1. Watch the sample call play out on the left, or tap Wrap up now on the phone.
+2. Tap the notification that drops in from the top.
 3. Swipe each card right to add or left to dismiss, or use the buttons or arrow keys.
+
+Everything else on the phone works too: Home and Tasks, checking off and editing tasks, the + button, search, Ask anything, the conversation pages and the settings. The phone copies the layout of Omi's current mobile app (November 2026).
 
 ## Files
 
 - `index.html`: the page and the phone screens
 - `style.css`: layout, plus Omi's dark theme colors and type sizes from its public code (`app/lib/ui/omi_tokens.dart`)
-- `app.js`: the flow from listening to review to the task list
+- `app.js`: the conversation, the phone screens and everything you can tap
 
 No build step and no dependencies. Open `index.html` in a browser.
 

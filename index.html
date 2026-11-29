@@ -13,113 +13,72 @@
   <div class="brand"><b>Ask First</b><span>Unofficial concept for Omi by Hardy Wang</span></div>
   <div class="controls">
     <div class="toggle" role="group" aria-label="Compare">
-      <button type="button" id="modeConcept" aria-pressed="true">With Ask First</button>
-      <button type="button" id="modeToday" aria-pressed="false">Omi today</button>
+      <button type="button" data-mode-btn="concept" aria-pressed="true">With Ask First</button>
+      <button type="button" data-mode-btn="today" aria-pressed="false">Omi today</button>
     </div>
     <button type="button" class="outline-btn" id="restart">Restart</button>
   </div>
 </header>
 
 <main class="stage">
+  <section class="scene" aria-label="The conversation">
+    <div class="scene-room">
+      <div class="person" id="p-sam" data-who="Sam">
+        <div class="bubble" aria-live="polite"></div>
+        <div class="figure figure-sam">
+          <div class="hair"></div>
+          <div class="head"><span class="eye l"></span><span class="eye r"></span><span class="mouth"></span></div>
+          <div class="body"></div>
+        </div>
+        <div class="name">Sam</div>
+      </div>
+      <div class="person" id="p-you" data-who="You">
+        <div class="bubble" aria-live="polite"></div>
+        <div class="figure figure-you">
+          <div class="hair"></div>
+          <div class="head"><span class="eye l"></span><span class="eye r"></span><span class="mouth"></span></div>
+          <div class="body"><span class="pendant"></span></div>
+        </div>
+        <div class="name">You, wearing Omi</div>
+      </div>
+    </div>
+    <p class="scene-note" id="sceneNote">Listening...</p>
+  </section>
+
   <div class="phone-col">
     <div class="phone-frame">
-      <div class="phone">
+      <div class="phone" id="phone">
         <div class="island"></div>
         <div class="status"><span id="clock">2:58</span><i>5G &nbsp;84%</i></div>
-
-        <section class="screen on" id="screen-listen" aria-label="Listening">
-          <div class="listen-head"><span class="rec"></span>Listening<span class="timer" id="timer">0:00</span></div>
-          <div class="footnote" style="margin:2px 2px 0">Omi pendant connected</div>
-          <div class="transcript" id="transcript"></div>
-          <button type="button" class="obtn primary" id="finish">Finish</button>
-        </section>
-
-        <section class="screen" id="screen-processing" aria-label="Processing">
-          <div class="center">
-            <div class="spinner"></div>
-            <div class="title3">Writing your notes</div>
-            <div class="footnote">Call with Sam, 3 min</div>
-          </div>
-        </section>
-
-        <section class="screen lock" id="screen-lock" aria-label="Lock screen">
-          <div class="lock-wall"></div>
-          <div class="lock-clock">
-            <div class="lock-date">Tuesday, December 1</div>
-            <div class="lock-time">3:01</div>
-          </div>
-          <button type="button" class="notification" id="notification">
-            <span class="app-icon" aria-hidden="true"></span>
-            <span class="notif-head">Omi<span>now</span></span>
-            <span class="notif-body">3 things from your call with Sam. Review now, about 30 seconds.</span>
-          </button>
-        </section>
-
-        <section class="screen" id="screen-review" aria-label="Review">
-          <div class="review-top"><button type="button" id="later">Later</button><span class="footnote" id="count">1 of 3</span></div>
-          <div class="title3" style="margin:2px 2px 0">Review</div>
-          <div class="footnote" style="margin:2px 2px 0">Call with Sam, ended 1 min ago</div>
-          <div class="progress" id="progress"><i></i><i></i><i></i></div>
-          <div class="deck" id="deck"></div>
-          <div class="review-buttons">
-            <button type="button" class="obtn secondary" id="dismiss">Dismiss</button>
-            <button type="button" class="obtn primary" id="add">Add Task</button>
-          </div>
-          <div class="hint">Swipe right to add, left to dismiss</div>
-          <div class="toast" id="toast"><span class="tick">&#10003;</span><span id="toastText">Added 1 task to your list</span></div>
-        </section>
-
-        <section class="screen" id="screen-done" aria-label="All caught up">
-          <div class="center">
-            <div class="big-tick"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-            <div class="title3" style="font-size:26px">All caught up</div>
-            <div style="font-size:17px;color:var(--o-t2)" id="doneText">2 added, 1 dismissed</div>
-            <div class="footnote">Nothing from this call will expire unseen.</div>
-          </div>
-          <button type="button" class="obtn primary" id="viewTasks">View Tasks</button>
-        </section>
-
-        <section class="screen" id="screen-tasks" aria-label="Tasks">
-          <div class="large-title">Tasks</div>
-          <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search tasks</div>
-          <div class="task-list" id="taskList"></div>
-        </section>
-
+        <div class="screen" id="screen"></div>
+        <div class="banner" id="banner" role="button" tabindex="0" aria-label="Omi notification">
+          <span class="app-icon" aria-hidden="true"></span>
+          <span class="banner-head">Omi<span>now</span></span>
+          <span class="banner-body" id="bannerText"></span>
+        </div>
+        <div class="overlay" id="overlay"></div>
+        <div class="toast" id="toast"><span id="toastText"></span><button type="button" id="toastAction"></button></div>
         <div class="home-bar"></div>
       </div>
     </div>
-    <div class="under concept-only">Tap Finish, then the notification. Swipe the card or use the buttons.</div>
-    <div class="under today-only">Today, to-dos from phone and pendant conversations go straight to your list. Nobody checks them.</div>
   </div>
 
-  <aside class="notes">
-    <h1 class="concept-only">Review right when the conversation ends</h1>
-    <h1 class="today-only">How it works in Omi today</h1>
-    <p class="concept-only">Omi turns your conversations into to-dos. Ask First shows them to you right after the call, while you still remember what was said.</p>
-    <p class="today-only">From Omi's public code, Nov 28, 2026. To-dos from phone and pendant conversations are saved straight to your list. Nobody checks them first.</p>
-
+  <aside class="how">
+    <h2>How it works</h2>
     <ol class="steps concept-only" id="stepsConcept">
-      <li><span class="n">1</span><div><b>Talk like normal</b><span>The pendant captures the call.</span></div></li>
-      <li><span class="n">2</span><div><b>Finish</b><span>Omi finds three to-dos.</span></div></li>
-      <li><span class="n">3</span><div><b>One notification</b><span>"3 things from your call with Sam."</span></div></li>
-      <li><span class="n">4</span><div><b>One card at a time</b><span>Each shows what was said, so you know why it is there.</span></div></li>
+      <li><span class="n">1</span><div><b>Talk like normal</b><span>Omi listens through the pendant.</span></div></li>
+      <li><span class="n">2</span><div><b>Omi wraps it up</b><span>It writes notes and finds the to-dos.</span></div></li>
+      <li><span class="n">3</span><div><b>One notification</b><span>Right after the conversation.</span></div></li>
+      <li><span class="n">4</span><div><b>One card at a time</b><span>Each shows what was said.</span></div></li>
       <li><span class="n">5</span><div><b>Add or dismiss</b><span>Tap or swipe.</span></div></li>
-      <li><span class="n">6</span><div><b>Done</b><span>Nothing gets lost.</span></div></li>
+      <li><span class="n">6</span><div><b>Done</b><span>Only the right to-dos land in Tasks.</span></div></li>
     </ol>
     <ol class="steps today-only" id="stepsToday">
-      <li><span class="n">1</span><div><b>Talk like normal</b><span>The pendant captures the call.</span></div></li>
-      <li><span class="n">2</span><div><b>Finish</b><span>Omi finds to-dos.</span></div></li>
-      <li><span class="n">3</span><div><b>Saved straight to your list</b><span>You never get asked if they are right.</span></div></li>
+      <li><span class="n">1</span><div><b>Talk like normal</b><span>Omi listens through the pendant.</span></div></li>
+      <li><span class="n">2</span><div><b>Omi wraps it up</b><span>It writes notes and finds the to-dos.</span></div></li>
+      <li><span class="n">3</span><div><b>Saved straight to Tasks</b><span>Nobody checks them first.</span></div></li>
     </ol>
-
-    <div class="numbers">
-      <div class="figure"><b>Aug 23 to 30</b></div>
-      <span>Every to-do Omi suggested from phone and pendant conversations expired before anyone saw it. No phone screen showed them.</span>
-      <div class="figure" style="margin-top:6px"><b>3 of 124</b><span>tasks on Omi's own test account were typed in by a person (Aug 20)</span></div>
-      <small>Source: <a href="https://github.com/BasedHardware/omi/blob/main/product/invariants/task-capture-suggestion-only.md" style="color:inherit">Omi's public GitHub</a>.</small>
-    </div>
-
-    <p class="fine-print">Unofficial concept by Hardy Wang. Sam and Priya are made up. Not made or endorsed by Omi.</p>
+    <p class="fine-print">Everything on the phone is clickable. Sam and Priya are made up. Not made or endorsed by Omi.</p>
   </aside>
 </main>
 

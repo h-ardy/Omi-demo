@@ -16,6 +16,8 @@ Use the "New flow" and "Omi today" switch at the top to compare with how it work
 2. Tap the notification that drops in from the top.
 3. Swipe each card right to add or left to dismiss, or use the buttons or arrow keys.
 
+To see it with the phone in your pocket, press Power (above How it works) before the conversation ends. When Omi is done, the lock screen lights up with the notification, and tapping it opens the review. In Omi today, the phone stays dark and the to-dos go straight to Tasks.
+
 Everything else on the phone works too: Home and Tasks, checking off and editing tasks, the + button, search, Ask anything, the conversation pages and the settings. The phone copies the layout of Omi's current mobile app (November 2026).
 
 ## Files

@@ -152,10 +152,10 @@ body[data-mode="today"] .today-only, body[data-mode="concept"] .concept-only { d
   user-select: none;
 }
 .phone button { font-family: inherit; }
-.island { position: absolute; top: 10px; left: 50%; width: 118px; height: 34px; margin-left: -59px; background: #000; border-radius: 20px; z-index: 60; }
+.island { position: absolute; top: 10px; left: 50%; width: 118px; height: 34px; margin-left: -59px; background: #000; border-radius: 20px; z-index: 95; }
 .status { position: absolute; top: 0; left: 0; right: 0; height: 50px; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0; font-size: 16px; font-weight: 600; z-index: 55; background: #000; }
 .status i { font-style: normal; font-size: 13px; letter-spacing: .02em; }
-.home-bar { position: absolute; bottom: 8px; left: 50%; width: 134px; margin-left: -67px; height: 5px; border-radius: 3px; background: #fff; opacity: .85; z-index: 70; pointer-events: none; }
+.home-bar { position: absolute; bottom: 8px; left: 50%; width: 134px; margin-left: -67px; height: 5px; border-radius: 3px; background: #fff; opacity: .85; z-index: 85; pointer-events: none; }
 .screen { position: absolute; top: 50px; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; background: #000; }
 
 /* Shared Omi pieces */
@@ -372,6 +372,44 @@ body[data-mode="today"] .today-only, body[data-mode="concept"] .concept-only { d
 .toast span { flex: 1; }
 .toast button { border: 0; background: none; color: #fff; font-weight: 600; font-size: 15px; padding: 4px; }
 .toast button:empty { display: none; }
+
+/* Power button beside the phone, and the phone's lock screen */
+.power { display: flex; align-items: center; gap: 14px; margin: 0 0 22px; }
+.power-btn { width: 52px; height: 52px; flex: none; border-radius: 50%; border: 1.5px solid var(--slate2); background: var(--slate); color: var(--paper); display: grid; place-items: center; padding: 0; transition: background .2s, color .2s, border-color .2s, transform .1s; }
+.power-btn svg { width: 22px; height: 22px; }
+.power-btn:hover { border-color: var(--dim); }
+.power-btn:active { transform: scale(.94); }
+.power-btn[aria-pressed="true"] { background: var(--yellow); border-color: var(--yellow); color: #111; }
+.power-text b { display: block; font-weight: 600; }
+.power-text span { display: block; font-size: 14px; color: var(--dim); }
+
+.screen-off { position: absolute; inset: 0; z-index: 90; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+.phone[data-screen="off"] .screen-off { opacity: 1; pointer-events: auto; }
+.phone[data-screen="off"] .home-bar { opacity: 0; }
+.lock {
+  position: absolute; inset: 0; z-index: 80; display: none; flex-direction: column; align-items: center;
+  padding: 0 14px; cursor: pointer; touch-action: none;
+  background: linear-gradient(180deg, #2b2c30 0%, #151517 55%, #070708 100%);
+}
+.phone[data-screen="lock"] .lock { display: flex; }
+.lock.opening { animation: unlock .32s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes unlock { to { transform: translateY(-100%); } }
+.lock-status { align-self: stretch; height: 50px; display: flex; justify-content: flex-end; align-items: center; padding: 6px 16px 0; font-size: 13px; font-weight: 600; }
+.lock-status i { font-style: normal; letter-spacing: .02em; }
+.lock-date { margin-top: 26px; font-size: 20px; font-weight: 600; color: rgba(255,255,255,.85); }
+.lock-time { font-size: 92px; font-weight: 700; line-height: 1; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.lock-notes { align-self: stretch; margin-top: auto; margin-bottom: 18px; display: flex; flex-direction: column; gap: 8px; }
+.lock-note { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 2px 12px; width: 100%; border: 0; text-align: left; color: #fff; background: #3a3a3e; border-radius: 22px; padding: 12px 14px; animation: note-in .45s cubic-bezier(.2,.8,.2,1); }
+@keyframes note-in { from { transform: translateY(24px) scale(.96); opacity: 0; } }
+.lock-note .banner-head span { color: #d1d1d6; }
+.lock-foot { align-self: stretch; display: flex; justify-content: space-between; align-items: center; padding: 0 30px 34px; }
+.lock-round { width: 50px; height: 50px; border-radius: 50%; background: #2a2a2e; display: grid; place-items: center; }
+.lock-round svg { width: 22px; height: 22px; }
+.lock-hint { font-size: 14px; color: rgba(255,255,255,.7); }
+.phone.wake .lock { animation: wake .6s ease-out; }
+@keyframes wake { from { filter: brightness(0); } }
+.phone-frame.buzz { animation: buzz .32s linear 2; }
+@keyframes buzz { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
 
 @media (max-width: 1100px) {
   .stage { grid-template-columns: minmax(0, 1fr); justify-items: center; }

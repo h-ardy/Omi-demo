@@ -166,6 +166,7 @@ function updateLive() {
   }
   const clock = $('clock');
   if (clock) clock.textContent = ['2:58', '2:58', '2:59', '3:00', '3:00'][Math.max(0, Math.min(S.line, 4))];
+  renderLock();
 }
 
 function wrapUp() {
@@ -191,8 +192,10 @@ function finishNotes() {
     setTimeout(() => showBanner(), 500);
   } else {
     found.forEach(f => addTask(f, true));
+    if (screenState !== 'on') $('sceneNote').textContent = 'Conversation over. The phone stays dark, and the to-dos went straight to Tasks.';
   }
   render();
+  renderLock();
 }
 
 /* ---------- Tasks ---------- */
@@ -214,9 +217,19 @@ function toggleDone(id) {
 
 /* ---------- Notification banner ---------- */
 
+function noteText() {
+  return `${pendingCount()} to-dos from your call with Sam. Review now? About 30 seconds.`;
+}
+
 function showBanner() {
   if (!pendingCount()) return;
-  $('bannerText').textContent = `${pendingCount()} to-dos from your call with Sam. Review now? About 30 seconds.`;
+  S.notified = true;
+  if (screenState !== 'on') {
+    wakeForNotification();
+    updateSteps();
+    return;
+  }
+  $('bannerText').textContent = noteText();
   $('banner').classList.add('on');
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(hideBanner, 8000);
@@ -230,6 +243,7 @@ function hideBanner() {
 
 function openReview() {
   hideBanner();
+  S.opened = true;
   if (!route() || route().type !== 'review') S.stack.push({ type: 'review' });
   render();
 }
@@ -778,6 +792,7 @@ $('toastAction').addEventListener('click', () => {
 
 document.addEventListener('keydown', e => {
   if (e.target.matches('input')) return;
+  if (screenState !== 'on') return;
   if (e.key === 'ArrowRight') answer(true);
   if (e.key === 'ArrowLeft') answer(false);
   if (e.key === 'Escape') {
@@ -785,6 +800,92 @@ document.addEventListener('keydown', e => {
     else if (S.stack.length) { S.stack.pop(); render(); }
   }
 });
+
+/* ---------- Power button and lock screen ---------- */
+
+let screenState = 'on';
+let lockKey = '';
+
+const powerHints = {
+  on: 'Turn the screen off, like putting the phone in your pocket.',
+  off: 'Screen off. Press again to wake it.',
+  lock: 'Locked. Tap the phone to open it, or press to turn it off.',
+};
+
+function setScreen(state) {
+  screenState = state;
+  $('phone').dataset.screen = state;
+  $('powerBtn').setAttribute('aria-pressed', state === 'off' ? 'true' : 'false');
+  $('powerHint').textContent = powerHints[state];
+  if (state !== 'on') {
+    hideBanner();
+    $('toast').classList.remove('on');
+  }
+  renderLock();
+}
+
+function renderLock() {
+  $('lockTime').textContent = $('clock').textContent;
+  $('lockDate').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const show = S.mode === 'concept' && S.notified && !S.opened && pendingCount() > 0;
+  const key = show ? noteText() : '';
+  if (key === lockKey) return;
+  lockKey = key;
+  $('lockNotes').innerHTML = show
+    ? `<button type="button" class="lock-note" id="lockNote"><span class="app-icon" aria-hidden="true"></span><span class="banner-head">Omi<span>now</span></span><span class="banner-body">${esc(key)}</span></button>`
+    : '';
+}
+
+function wakeForNotification() {
+  const phone = $('phone');
+  const wasOff = screenState === 'off';
+  lockKey = null;
+  setScreen('lock');
+  if (wasOff) {
+    phone.classList.remove('wake');
+    void phone.offsetWidth;
+    phone.classList.add('wake');
+  }
+  const frame = document.querySelector('.phone-frame');
+  frame.classList.remove('buzz');
+  void frame.offsetWidth;
+  frame.classList.add('buzz');
+}
+
+function unlock(then) {
+  const lock = $('lock');
+  if (lock.classList.contains('opening')) return;
+  lock.classList.add('opening');
+  setTimeout(() => {
+    lock.classList.remove('opening');
+    setScreen('on');
+    if (then) then();
+    else render();
+  }, 320);
+}
+
+function pressPower() {
+  const phone = $('phone');
+  phone.classList.remove('wake');
+  if (screenState === 'off') {
+    void phone.offsetWidth;
+    phone.classList.add('wake');
+    setScreen('lock');
+  } else {
+    setScreen('off');
+  }
+}
+
+let lockStartY = null;
+$('lock').addEventListener('pointerdown', e => { lockStartY = e.clientY; });
+$('lock').addEventListener('pointerup', e => {
+  if (lockStartY === null) return;
+  const dy = e.clientY - lockStartY;
+  lockStartY = null;
+  if (e.target.closest('#lockNote')) unlock(openReview);
+  else if (dy < -30 || Math.abs(dy) < 10) unlock();
+});
+$('powerBtn').addEventListener('click', pressPower);
 
 /* ---------- Steps beside the phone ---------- */
 
@@ -816,6 +917,8 @@ function restart() {
   $('toast').classList.remove('on');
   S = freshState(S.mode);
   $('clock').textContent = '2:58';
+  lockKey = null;
+  setScreen('on');
   startConversation();
 }
 
@@ -849,4 +952,5 @@ setInterval(() => {
 }, 2600);
 
 fitPhone();
+setScreen('on');
 startConversation();

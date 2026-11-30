@@ -21,6 +21,8 @@ const ICON = {
   note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
   flask: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/></svg>',
   gearbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 7V5h8v2M7 13h4M15 13h2"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
   send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
 };
 
@@ -64,7 +66,8 @@ function freshState(mode) {
     secs: 0,
     pending: [],
     answers: {},
-    reviewCtx: false,
+    liveTab: 'transcript',
+    starred: false,
     showCompleted: false,
     todayOnly: false,
     daily: true,
@@ -83,6 +86,12 @@ function freshState(mode) {
       { id: 't2', title: 'Order filament for the case', due: 'later', done: false, convo: 'c-club' },
     ],
   };
+}
+
+function yesterdayLabel() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 let S = freshState('concept');
@@ -113,15 +122,11 @@ function startConversation() {
   clockTimer = setInterval(() => {
     S.secs += 3;
     const t = $('liveTimer');
-    if (t) t.textContent = clockText();
+    if (t) t.textContent = shortClock();
     const t2 = $('liveTimer2');
-    if (t2) t2.textContent = clockText();
+    if (t2) t2.textContent = shortClock();
   }, 400);
   render();
-}
-
-function clockText() {
-  return `${Math.floor(S.secs / 60)}:${String(S.secs % 60).padStart(2, '0')}`;
 }
 
 function nextLine() {
@@ -147,15 +152,18 @@ function showScene(line) {
     if (speaking) bubble.textContent = line.said;
     bubble.classList.toggle('on', !!speaking);
   });
-  if (line) $('sceneNote').textContent = 'Omi is listening.';
+  if (line) $('sceneNote').textContent = 'Omi is listening. Tap Listening now on the phone to end it early.';
 }
 
 function updateLive() {
   const said = S.line >= 0 && S.line < script.length ? script[S.line] : null;
   const el = $('liveLine');
-  if (el && said) el.textContent = `${said.who}: ${said.said}`;
-  const list = $('liveList');
-  if (list) list.innerHTML = linesHtml(script.slice(0, S.line + 1));
+  if (el && said) el.textContent = `…${said.said}`;
+  const route0 = route();
+  if (route0 && route0.type === 'live' && S.liveTab !== 'summary') {
+    const body = $('liveBody');
+    if (body) body.innerHTML = script.slice(0, S.line + 1).map(l => `<div class="tline"><div class="tline-who"><b>${esc(l.who)}</b><span>${esc(l.at)}</span></div><div class="tline-said">${esc(l.said)}</div></div>`).join('');
+  }
   const clock = $('clock');
   if (clock) clock.textContent = ['2:58', '2:58', '2:59', '3:00', '3:00'][Math.max(0, Math.min(S.line, 4))];
 }
@@ -222,7 +230,6 @@ function hideBanner() {
 
 function openReview() {
   hideBanner();
-  S.reviewCtx = false;
   if (!route() || route().type !== 'review') S.stack.push({ type: 'review' });
   render();
 }
@@ -240,7 +247,6 @@ function answer(add) {
   if (add) addTask(f, false);
   setTimeout(() => {
     S.pending.shift();
-    S.reviewCtx = false;
     render();
     if (add) toast('Added 1 task to your list');
   }, 260);
@@ -351,8 +357,8 @@ function homeHtml() {
   if (S.todayOnly) html += `<button type="button" class="chip" data-act="calendar">Today ✕</button>`;
   if (S.mode === 'concept' && S.phase === 'ready' && pendingCount()) {
     html += `<button type="button" class="entry-card" data-act="review">
-      <span class="entry-icon">${ICON.list}<span class="entry-badge">${pendingCount()}</span></span>
-      <span class="entry-text"><b>Questions for you</b><span>${pendingCount()} to-dos from your call with Sam</span></span>${ICON.chev}
+      <span class="entry-icon">${ICON.voice}<span class="entry-badge">${pendingCount()}</span></span>
+      <span class="entry-text"><b>Questions for you</b></span>${ICON.chev}
     </button>`;
   }
   const today = [];
@@ -360,9 +366,9 @@ function homeHtml() {
   else if (S.phase === 'writing') today.push(convoCardHtml(newConvo, 'writing'));
   else today.push(convoCardHtml(newConvo));
   S.convos.filter(c => c.day === 'Today').forEach(c => today.push(convoCardHtml(c)));
-  html += `<div class="section-label">Today</div>${today.join('')}`;
+  html += `<div class="day-label">Today</div>${today.join('')}`;
   if (!S.todayOnly) {
-    html += `<div class="section-label">Yesterday</div>`;
+    html += `<div class="day-label">${yesterdayLabel()}</div>`;
     S.convos.filter(c => c.day === 'Yesterday').forEach(c => (html += convoCardHtml(c)));
   }
   return html;
@@ -370,31 +376,32 @@ function homeHtml() {
 
 function liveCardHtml() {
   const said = S.line >= 0 && S.line < script.length ? script[S.line] : script[0];
-  return `<div class="convo-card" role="group" aria-label="Live conversation">
-    <span class="tile"><span class="live-dot"></span></span>
-    <div class="convo-main">
-      <button type="button" class="task-body" data-act="live">
-        <div class="convo-title">Listening</div>
-        <div class="convo-meta" style="margin-top:2px">Omi pendant <span>•</span> <span id="liveTimer">${clockText()}</span></div>
-        <div class="live-line" id="liveLine">${esc(said.who)}: ${esc(said.said)}</div>
-      </button>
-      <div class="live-actions"><button type="button" class="pill primary" data-act="wrap">Wrap up now</button><button type="button" class="pill" data-act="live">Transcript</button></div>
-    </div>
-  </div>`;
+  return `<button type="button" class="convo-card live-row" data-act="live">
+    <span class="tile live-tile"><span class="live-dot"></span><span id="liveTimer">${shortClock()}</span></span>
+    <span class="convo-main">
+      <span class="convo-title">Listening now</span>
+      <span class="convo-meta live-snippet" id="liveLine">…${esc(said.said)}</span>
+    </span>${ICON.chev}
+  </button>`;
+}
+
+function shortClock() {
+  return S.secs < 60 ? `${S.secs}s` : `${Math.floor(S.secs / 60)}m`;
 }
 
 function convoCardHtml(c, state) {
+  if (state === 'writing') {
+    return `<button type="button" class="convo-card" data-act="live">
+      <span class="tile"><span class="spin"></span></span>
+      <span class="convo-main"><span class="convo-title">Processing...</span><span class="convo-meta">3:01 PM</span></span>
+    </button>`;
+  }
   const hasTasks = S.tasks.some(t => t.convo === c.id);
-  const tile = state === 'writing' ? ICON.pen : ICON[c.icon];
-  const meta = state === 'writing'
-    ? `<span class="spin"></span> Writing notes…`
-    : `${c.time} <span>•</span> ${c.length}${hasTasks ? ` ${ICON.list}` : ''}`;
   return `<button type="button" class="convo-card" data-act="convo" data-id="${c.id}">
-    <span class="tile">${tile}</span>
+    <span class="tile">${ICON[c.icon]}</span>
     <span class="convo-main">
-      <span class="convo-title" style="display:block">${state === 'writing' ? 'Call with Sam' : esc(c.title)}</span>
-      ${state === 'writing' ? '' : `<span class="convo-overview">${esc(c.overview)}</span>`}
-      <span class="convo-meta">${meta}</span>
+      <span class="convo-title">${esc(c.title)}</span>
+      <span class="convo-meta">${c.time} • ${c.length}${hasTasks ? ` ${ICON.list}` : ''}</span>
     </span>
   </button>`;
 }
@@ -456,24 +463,16 @@ function reviewHtml() {
 
 function reviewCardHtml(f, behind) {
   const src = script[f.line];
-  const nearby = [f.line - 1, f.line, f.line + 1]
-    .filter(j => j >= 0 && j < script.length)
-    .map(j => `<div class="${j === f.line ? 'match' : ''}"><small>${esc(script[j].who)}, ${esc(script[j].at)}</small>${esc(script[j].said)}</div>`)
-    .join('');
-  const open = !behind && S.reviewCtx;
   return `<article class="rcard${behind ? ' behind' : ''}">
     <div class="rcard-top">
       <span class="kind">${ICON.list}</span>
-      <div><div class="rcard-title">${esc(f.title)}</div>
-      <div class="rcard-quote">“${esc(src.said)}”<b>${esc(src.who)}, ${esc(src.at)}</b></div></div>
+      <button type="button" class="rcard-open" data-act="ctx">
+        <span class="rcard-text"><span class="rcard-title">${esc(f.title)}</span>
+        <span class="rcard-quote">“${esc(src.said)}”</span></span>${ICON.chev}
+      </button>
     </div>
-    <div class="rows">
-      <button type="button" class="row" data-act="ctx" aria-expanded="${open}"><span class="k">Conversation</span><span class="v">Call with Sam</span>${ICON.chev}</button>
-      <div class="context${open ? ' on' : ''}">${nearby}</div>
-      <div class="row"><span class="k">Due</span><span class="v">${esc(f.dueLabel)}</span></div>
-    </div>
-    <div class="expires">Expires in 2 days if you don’t answer</div>
     <div class="answers"><button type="button" class="pill primary" data-act="add">Add Task</button><button type="button" class="pill" data-act="dismiss">Dismiss</button></div>
+    <div class="expires">${esc(src.who)} at ${esc(src.at)} • Expires in 2 days</div>
     <span class="stamp add">ADD</span><span class="stamp no">DISMISS</span>
   </article>`;
 }
@@ -501,9 +500,23 @@ function convoHtml(id) {
 }
 
 function livePageHtml() {
-  return `<div class="page-head"><button type="button" class="back" data-act="back" aria-label="Back">${ICON.back}</button><h3><span class="live-head" style="justify-content:center"><span class="rec"></span>Listening <span id="liveTimer2" style="color:var(--o-t2);font-weight:500">${clockText()}</span></span></h3><span class="ghost-right"></span></div>
-  <div class="page" id="liveList">${linesHtml(script.slice(0, S.line + 1))}</div>
-  <div class="live-bottom"><button type="button" class="wide-btn" data-act="wrap">Wrap up now</button></div>`;
+  const lines = script.slice(0, S.line + 1);
+  const body = S.liveTab === 'summary'
+    ? `<div class="hint" style="text-align:left;padding:12px 0">Notes appear when the conversation ends.</div>`
+    : lines.map(l => `<div class="tline"><div class="tline-who"><b>${esc(l.who)}</b><span>${esc(l.at)}</span></div><div class="tline-said">${esc(l.said)}</div></div>`).join('');
+  return `<div class="detail-bar">
+    <button type="button" class="round" data-act="back" aria-label="Back">${ICON.back}</button>
+    <span class="spacer"></span>
+    <button type="button" class="round${S.starred ? ' on' : ''}" data-act="star" aria-label="Star">${ICON.star}</button>
+    <button type="button" class="round" data-act="more" aria-label="More">${ICON.more}</button>
+  </div>
+  <div class="page" id="liveList">
+    <h4 class="big-title">Listening now</h4>
+    <div class="meta-pills"><span class="mpill"><span class="mdot"></span>Live · <span id="liveTimer2">${shortClock()}</span></span><span class="mpill"><span class="avatar">Y</span>You</span></div>
+    <div class="seg"><button type="button" data-act="ltab" data-tab="summary" aria-selected="${S.liveTab === 'summary'}">Summary</button><button type="button" data-act="ltab" data-tab="transcript" aria-selected="${S.liveTab !== 'summary'}">Transcript</button></div>
+    <div id="liveBody">${body}</div>
+  </div>
+  <div class="live-bottom"><button type="button" class="big-pill" data-act="chat">Ask Omi</button><button type="button" class="big-pill red" data-act="wrap">End Conversation</button></div>`;
 }
 
 function searchHtml() {
@@ -593,6 +606,25 @@ function sheetHtml() {
         <button type="button" class="wide-btn secondary" data-act="delete" data-id="${t.id}" style="color:var(--o-red)">Delete</button>
       </div>`;
   }
+  if (s.type === 'rdetail') {
+    const f = found.find(x => x.id === s.id);
+    if (!f) return '';
+    const nearby = [f.line - 1, f.line, f.line + 1]
+      .filter(j => j >= 0 && j < script.length)
+      .map(j => `<div class="${j === f.line ? 'match' : ''}"><small>${esc(script[j].who)}, ${esc(script[j].at)}</small>${esc(script[j].said)}</div>`)
+      .join('');
+    return `<h4>${esc(f.title)}</h4>
+      <div class="sheet-label">Conversation</div>
+      <div class="context on">${nearby}</div>
+      <div class="row"><span class="k">Task</span><span class="v">${esc(f.title)}</span></div>
+      <div class="row"><span class="k">Due</span><span class="v">${esc(f.dueLabel)}</span></div>
+      <div class="row"><span class="k">Project</span><span class="v">None</span></div>
+      <div class="answers" style="margin-top:14px"><button type="button" class="pill primary" data-act="detail-add">Add Task</button><button type="button" class="pill" data-act="reason">Already Done</button><button type="button" class="pill" data-act="reason">Not Mine</button><button type="button" class="pill" data-act="reason">Not Useful</button></div>`;
+  }
+  if (s.type === 'more') {
+    return `<h4>Conversation</h4>
+      <div class="sheet-actions"><button type="button" class="wide-btn secondary" data-act="chat">Ask Omi about this</button><button type="button" class="wide-btn secondary" data-act="wrap" style="color:var(--o-red)">End Conversation</button></div>`;
+  }
   if (s.type === 'newtask') {
     return `<h4>New Task</h4>
       <form id="newTaskForm"><input class="field" id="newTitle" placeholder="What do you need to do?" autocomplete="off">
@@ -647,13 +679,18 @@ function act(name, el) {
     case 'review': openReview(); break;
     case 'add': answer(true); break;
     case 'dismiss': answer(false); break;
-    case 'ctx': S.reviewCtx = !S.reviewCtx; render(); break;
+    case 'ctx': S.sheet = { type: 'rdetail', id: S.pending[0] }; render(); break;
+    case 'reason': S.sheet = null; render(); answer(false); break;
+    case 'detail-add': S.sheet = null; render(); answer(true); break;
+    case 'star': S.starred = !S.starred; render(); break;
+    case 'more': S.sheet = { type: 'more' }; render(); break;
+    case 'ltab': S.liveTab = el.dataset.tab; render(); break;
     case 'back': S.stack.pop(); render(); break;
     case 'home': S.stack = []; S.tab = 'home'; render(); break;
     case 'view-tasks': S.stack = []; S.tab = 'tasks'; render(); break;
     case 'convo': S.sheet = null; S.stack.push({ type: 'convo', id }); render(); break;
     case 'live': S.stack.push({ type: 'live' }); render(); break;
-    case 'wrap': wrapUp(); break;
+    case 'wrap': S.sheet = null; wrapUp(); break;
     case 'check': toggleDone(id); break;
     case 'sheet-check': toggleDone(id); S.sheet = null; render(); break;
     case 'task': S.sheet = { type: 'task', id }; render(); break;
@@ -692,7 +729,7 @@ function act(name, el) {
     case 'calendar': S.sheet = { type: 'calendar' }; render(); break;
     case 'day': S.todayOnly = el.dataset.day === 'today'; S.sheet = null; render(); break;
     case 'search': S.query = ''; S.stack.push({ type: 'search' }); render(); break;
-    case 'chat': S.stack.push({ type: 'chat' }); render(); break;
+    case 'chat': S.sheet = null; S.stack.push({ type: 'chat' }); render(); break;
     case 'ask': sendChat(el.dataset.q); break;
     case 'record': restart(); toast('New conversation started'); break;
   }

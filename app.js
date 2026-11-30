@@ -1,4 +1,4 @@
-// Ask First: unofficial concept for Omi by Hardy Wang.
+// A concept for Omi by Hardy Wang.
 // Everything here is made-up sample data. Nothing is sent anywhere.
 
 const $ = id => document.getElementById(id);
@@ -218,7 +218,7 @@ function hideBanner() {
   $('banner').classList.remove('on');
 }
 
-/* ---------- Review (Ask First) ---------- */
+/* ---------- Review ---------- */
 
 function openReview() {
   hideBanner();
@@ -601,9 +601,9 @@ function sheetHtml() {
   }
   if (s.type === 'settings') {
     return `<h4>Settings</h4>
-      <div class="set-row"><div>Ask me after conversations<small>The Ask First idea. Off is how Omi works today.</small></div><button type="button" class="switch" role="switch" aria-checked="${S.mode === 'concept'}" data-act="set-ask"></button></div>
+      <div class="set-row"><div>Ask me after conversations<small>The new flow. Off is how Omi works today.</small></div><button type="button" class="switch" role="switch" aria-checked="${S.mode === 'concept'}" data-act="set-ask"></button></div>
       <div class="set-row"><div>Daily summary<small>One recap of your day in the evening.</small></div><button type="button" class="switch" role="switch" aria-checked="${S.daily}" data-act="set-daily"></button></div>
-      <div class="set-row"><div>Unofficial concept<small>Made by Hardy Wang. Not made by Omi.</small></div></div>`;
+      <div class="set-row"><div>Concept<small>Made by Hardy Wang. Not made by Omi.</small></div></div>`;
   }
   if (s.type === 'activity') {
     const items = [];
